@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2024 价格竞猜大挑战 | Price Guessing Challenge 2024</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #3498db;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --text: #ecf0f1;
+            --warning: #e67e22;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--primary);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        /* 顶部导航与语言切换 */
+        .header {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .header h1 { color: #f1c40f; margin: 0; font-size: 1.8em; text-align: center; flex-grow: 1; }
+        
+        .header-btns {
+            display: flex;
+            gap: 10px;
+        }
+        .lang-btn, .bgm-btn, .budget-btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .bgm-btn { background-color: #8e44ad; }
+        .bgm-btn.muted { background-color: #7f8c8d; text-decoration: line-through; }
+        .budget-btn { background-color: var(--warning); }
+        .budget-btn.active { background-color: var(--danger); }
+
+        /* 主体布局：左侧商店，右侧购物车 */
+        .main-layout {
+            display: flex;
+            width: 100%;
+            max-width: 1200px;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        /* 商店区 */
+        .shop-area {
+            flex: 2;
+            background: var(--secondary);
+            padding: 20px;
+            border-radius: 10px;
+            height: 70vh;
+            overflow-y: auto;
+        }
+        .shop-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 15px;
+        }
+        .item-card {
+            background-color: #ecf0f1;
+            color: var(--primary);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+        .item-emoji {
+            width: 100%;
+            height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            background-color: #bdc3c7;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            user-select: none;
+        }
+        .item-name { font-weight: bold; margin-bottom: 5px; font-size: 0.95em; height: 38px; line-height: 1.2; }
+        .item-unit { font-size: 0.8em; color: #7f8c8d; margin-bottom: 8px; }
+        
+        /* 隐藏真实价格 */
+        .item-price-hidden { color: var(--danger); font-weight: bold; margin-bottom: 12px; filter: blur(4px); user-select: none; }
+        
+        .buy-btn {
+            background-color: var(--success);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .buy-btn:hover { background-color: #2ecc71; }
+
+        /* 购物车区 */
+        .cart-area {
+            flex: 1;
+            background: #2980b9;
+            padding: 20px;
+            border-radius: 10px;
+            position: sticky;
+            top: 20px;
+        }
+        .cart-list { list-style: none; padding: 0; margin: 0 0 20px 0; max-height: 40vh; overflow-y: auto; }
+        .cart-item { background: rgba(255,255,255,0.1); padding: 10px; margin-bottom: 5px; border-radius: 5px; display: flex; justify-content: space-between;}
+        .checkout-btn {
+            background-color: #f39c12;
+            color: white;
+            border: none;
+            padding: 15px;
+            width: 100%;
+            border-radius: 8px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .checkout-btn:hover { background-color: #e67e22; }
+
+        /* 预算展示区 */
+        #ui-budget-display {
+            display: none;
+            background: var(--danger);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* 弹窗样式 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal {
+            background: white;
+            color: var(--primary);
+            padding: 25px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 480px;
+            text-align: center;
+        }
+        .guess-list-box {
+            max-height: 250px;
+            overflow-y: auto;
+            margin: 15px 0;
+            padding-right: 5px;
+        }
+        .modal button {
+            background: var(--accent);
+            color: white; border: none; padding: 10px 20px; border-radius: 5px; font-size: 1.1em; cursor: pointer;
+        }
+        
+        /* 发票样式 */
+        .receipt { text-align: left; background: #f9f9f9; padding: 15px; border: 1px dashed #ccc; margin-bottom: 20px; font-family: monospace; max-height: 220px; overflow-y: auto;}
+        .receipt-line { display: flex; justify-content: space-between; margin-bottom: 3px; }
+        .receipt-total { border-top: 2px solid #333; padding-top: 10px; margin-top: 10px; font-weight: bold; }
+        
+        @media (max-width: 768px) {
+            .main-layout { flex-direction: column; }
+            .shop-area, .cart-area { width: 100%; box-sizing: border-box; }
+        }
+    </style>
+</head>
+<body onclick="initBGMOnFirstClick()">
+
+    <div class="header">
+        <h1 id="ui-title">🛒 2024 价格竞猜大挑战 (马来西亚)</h1>
+        <div class="header-btns">
+            <button id="budget-toggle-btn" class="budget-btn" onclick="toggleBudgetMode(event)">🎲 随机预算</button>
+            <button id="bgm-toggle-btn" class="bgm-btn" onclick="toggleBGM(event)">🔊 BGM</button>
+            <button class="lang-btn" onclick="toggleLang(event)">🌐 EN / 中</button>
+        </div>
+    </div>
+
+    <div class="main-layout">
+        <!-- 商店区 -->
+        <div class="shop-area">
+            <div class="shop-container" id="shop"></div>
+        </div>
+
+        <!-- 购物车区 -->
+        <div class="cart-area">
+            <div id="ui-budget-display">
+                <span id="ui-budget-label">🎯 预算限制:</span> RM <span id="budget-amount">0.00</span>
+            </div>
+            
+            <h2 id="ui-cart-title" style="margin-top:0;">🎒 你的购物车</h2>
+            <ul class="cart-list" id="cart-list">
+                <li id="ui-cart-empty">购物车是空的，快去添加物品吧！</li>
+            </ul>
+            <button class="checkout-btn" onclick="openGuessModal()" id="ui-checkout-btn">🧾 结算并猜单价</button>
+        </div>
+    </div>
+
+    <!-- 竞猜单价弹窗 -->
+    <div class="modal-overlay" id="guess-modal">
+        <div class="modal">
+            <h2 id="ui-modal-title">🤔 猜猜商品单价</h2>
+            <p id="ui-modal-desc" style="font-size:0.9em; color:#666;">请输入每件商品的猜测单价，系统会自动为你加总：</p>
+            
+            <div class="guess-list-box" id="guess-items-list"></div>
+
+            <div style="font-size: 1.1em; font-weight: bold; margin-bottom: 15px; background: #ebf5fb; padding: 10px; border-radius: 5px; color: #2980b9;">
+                <span id="ui-live-label">系统计算的猜测总计：</span> RM <span id="calculated-total-display">0.00</span>
+            </div>
+
+            <button onclick="submitGuess()" id="ui-submit-btn">✅ 确认提交</button>
+            <button onclick="closeModal('guess-modal')" style="background:#95a5a6; margin-left:10px;" id="ui-cancel-btn">取消</button>
+        </div>
+    </div>
+
+    <!-- 结果发票弹窗 -->
+    <div class="modal-overlay" id="result-modal">
+        <div class="modal">
+            <h2 id="ui-result-title">🧾 电子结算单</h2>
+            <div class="receipt" id="receipt-content"></div>
+            <div id="result-feedback" style="font-size: 1.1em; font-weight: bold; margin-bottom: 20px;"></div>
+            
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button onclick="resetGame()" id="ui-restart-btn">🔄 再玩一次</button>
+                <button onclick="showDataVideo()" id="ui-data-btn" style="background:#8e44ad; font-weight:bold;">📊 前往查看数据</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据图表弹窗 -->
+    <div class="modal-overlay" id="data-video-modal">
+        <div class="modal" style="width: 92%; max-width: 900px; height: 85vh; display: flex; flex-direction: column; padding: 15px 20px 20px 20px; box-sizing: border-box; text-align: left;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-shrink: 0; border-bottom: 1px solid #ddd; padding-bottom: 10px;">
+                <h2 id="ui-video-title" style="margin: 0; font-size: 1.3em; color: var(--primary);">📊 真实价格数据</h2>
+                <button onclick="closeModal('data-video-modal')" id="ui-close-video-btn" style="background:#e74c3c; color:white; border:none; padding: 6px 14px; border-radius: 4px; font-size: 0.95em; cursor: pointer; font-weight: bold;">✕ 关闭</button>
+            </div>
+            <div style="width: 100%; flex-grow: 1; overflow-y: auto; background: #fff;">
+                <div class="flourish-embed flourish-story" data-src="story/3799110">
+                    <script src="https://public.flourish.studio/resources/embed.js"></script>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Web Audio API 音效与 BGM 系统
+        let audioCtx = null;
+        let bgmInterval = null;
+        let isBgmPlaying = false;
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        const bgmNotes = [
+            261.63, 329.63, 392.00, 523.25, 392.00, 329.63,
+            293.66, 349.23, 440.00, 587.33, 440.00, 349.23,
+            220.00, 261.63, 329.63, 440.00, 329.63, 261.63,
+            246.94, 293.66, 369.99, 493.88, 369.99, 293.66
+        ];
+        let bgmIndex = 0;
+
+        function playBGMTick() {
+            if (!isBgmPlaying || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(bgmNotes[bgmIndex], now);
+            
+            gain.gain.setValueAtTime(0.04, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start(now);
+            osc.stop(now + 0.35);
+
+            bgmIndex = (bgmIndex + 1) % bgmNotes.length;
+        }
+
+        function toggleBGM(event) {
+            if (event) event.stopPropagation();
+            initAudioContext();
+            isBgmPlaying = !isBgmPlaying;
+            const btn = document.getElementById('bgm-toggle-btn');
+
+            if (isBgmPlaying) {
+                btn.classList.remove('muted');
+                btn.innerText = "🔊 BGM";
+                if (!bgmInterval) {
+                    bgmInterval = setInterval(playBGMTick, 400);
+                }
+            } else {
+                btn.classList.add('muted');
+                btn.innerText = "🔇 BGM";
+                if (bgmInterval) {
+                    clearInterval(bgmInterval);
+                    bgmInterval = null;
+                }
+            }
+        }
+
+        function initBGMOnFirstClick() {
+            if (!audioCtx) {
+                initAudioContext();
+                isBgmPlaying = true;
+                const btn = document.getElementById('bgm-toggle-btn');
+                btn.classList.remove('muted');
+                btn.innerText = "🔊 BGM";
+                if (!bgmInterval) {
+                    bgmInterval = setInterval(playBGMTick, 400);
+                }
+            }
+        }
+
+        function playSFX(type) {
+            initAudioContext();
+            const now = audioCtx.currentTime;
+            
+            if (type === 'add') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(500, now);
+                osc.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (type === 'click') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300, now);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            } else if (type === 'win') {
+                const freqs = [523.25, 659.25, 783.99, 1046.50];
+                freqs.forEach((f, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now + i * 0.08);
+                    gain.gain.setValueAtTime(0.25, now + i * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.3);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + i * 0.08);
+                    osc.stop(now + i * 0.08 + 0.3);
+                });
+            } else if (type === 'fail') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(80, now + 0.3);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+        }
+
+        // 游戏与预算状态
+        let currentLang = 'zh';
+        let cart = {};
+        let isBudgetMode = false;
+        let currentBudget = 0;
+
+        // 完整 120 项商品数据
+        const gameItems = [
+            { id: 1, nameMs: "Bayam Hijau", nameEn: "Green Spinach", nameZh: "绿菠菜", unit: "Kg", price: 5.81, emoji: "🥬" },
+            { id: 2, nameMs: "Bendi", nameEn: "Lady's Finger", nameZh: "秋葵", unit: "Kg", price: 8.89, emoji: "🫛" },
+            { id: 3, nameMs: "Petola", nameEn: "Angel Gourd", nameZh: "丝瓜", unit: "Kg", price: 6.68, emoji: "🥒" },
+            { id: 4, nameMs: "Bawang Besar, India", nameEn: "Onions Big, India", nameZh: "印度大洋葱", unit: "Kg", price: 6.92, emoji: "🧅" },
+            { id: 5, nameMs: "Bawang Putih", nameEn: "Garlic", nameZh: "大蒜", unit: "Kg", price: 12.72, emoji: "🧄" },
+            { id: 6, nameMs: "Cili Padi Burung", nameEn: "Bird's Eye Chilli", nameZh: "指天椒", unit: "200 gm", price: 3.14, emoji: "🌶️" },
+            { id: 7, nameMs: "Cili Merah (Kulai)", nameEn: "Red Chilli (Kulai)", nameZh: "红辣椒(古来)", unit: "Kg", price: 17.87, emoji: "🌶️" },
+            { id: 8, nameMs: "Cili Merah (Minyak)", nameEn: "Red Chilli (Minyak)", nameZh: "红辣椒(油)", unit: "Kg", price: 15.69, emoji: "🌶️" },
+            { id: 9, nameMs: "Kacang Panjang", nameEn: "Long Beans", nameZh: "长豆", unit: "Kg", price: 8.12, emoji: "🫘" },
+            { id: 10, nameMs: "Kacang Buncis", nameEn: "French Beans", nameZh: "四季豆", unit: "Kg", price: 11.80, emoji: "🫛" },
+            { id: 11, nameMs: "Kubis Bulat", nameEn: "Round Cabbage", nameZh: "圆包菜", unit: "Kg", price: 5.13, emoji: "🥬" },
+            { id: 12, nameMs: "Kubis Bunga", nameEn: "Cauliflower", nameZh: "花椰菜", unit: "Kg", price: 10.47, emoji: "🥦" },
+            { id: 13, nameMs: "Lobak Merah", nameEn: "Carrot", nameZh: "胡萝卜", unit: "Kg", price: 4.82, emoji: "🥕" },
+            { id: 14, nameMs: "Sawi Jepun", nameEn: "Siew Pak Choy", nameZh: "小白菜", unit: "Kg", price: 7.35, emoji: "🥬" },
+            { id: 15, nameMs: "Tomato", nameEn: "Tomato", nameZh: "番茄", unit: "Kg", price: 6.51, emoji: "🍅" },
+            { id: 16, nameMs: "Terung", nameEn: "Brinjal", nameZh: "茄子", unit: "Kg", price: 8.47, emoji: "🍆" },
+            { id: 17, nameMs: "Timun", nameEn: "Cucumber", nameZh: "黄瓜", unit: "Kg", price: 4.31, emoji: "🥒" },
+            { id: 18, nameMs: "Kailan", nameEn: "Chinese Kale", nameZh: "芥兰", unit: "Kg", price: 8.76, emoji: "🥬" },
+            { id: 19, nameMs: "Epal Fuji", nameEn: "Apple Fuji", nameZh: "富士苹果", unit: "Each", price: 2.37, emoji: "🍎" },
+            { id: 20, nameMs: "Epal Hijau", nameEn: "Green Apple", nameZh: "青苹果", unit: "Each", price: 1.46, emoji: "🍏" },
+            { id: 21, nameMs: "Epal Merah", nameEn: "Red Apple", nameZh: "红苹果", unit: "Each", price: 1.52, emoji: "🍎" },
+            { id: 22, nameMs: "Lemon", nameEn: "Lemon", nameZh: "柠檬", unit: "Each", price: 1.46, emoji: "🍋" },
+            { id: 23, nameMs: "Betik", nameEn: "Papaya", nameZh: "木瓜", unit: "Kg", price: 4.94, emoji: "🍈" },
+            { id: 24, nameMs: "Nanas", nameEn: "Pineapple", nameZh: "黄梨(菠萝)", unit: "Kg", price: 5.26, emoji: "🍍" },
+            { id: 25, nameMs: "Pisang Emas", nameEn: "Banana, Emas", nameZh: "金蕉", unit: "Kg", price: 5.74, emoji: "🍌" },
+            { id: 26, nameMs: "Pisang Berangan", nameEn: "Banana, Berangan", nameZh: "红肉蕉", unit: "Kg", price: 6.24, emoji: "🍌" },
+            { id: 27, nameMs: "Tembikai, Tanpa Biji", nameEn: "Watermelon ,Seedless", nameZh: "无籽西瓜", unit: "Kg", price: 3.75, emoji: "🍉" },
+            { id: 28, nameMs: "Tembikai Susu", nameEn: "Honeydew", nameZh: "哈密瓜", unit: "Kg", price: 6.00, emoji: "🍈" },
+            { id: 29, nameMs: "Jambu Batu", nameEn: "Guava", nameZh: "番石榴", unit: "Kg", price: 6.99, emoji: "🍏" },
+            { id: 30, nameMs: "Kelapa Parut", nameEn: "Coconut Grated", nameZh: "刨椰丝", unit: "Kg", price: 8.33, emoji: "🥥" },
+            { id: 31, nameMs: "Santan", nameEn: "Fresh Coconut Milk", nameZh: "新鲜椰奶", unit: "Kg", price: 11.54, emoji: "🥥" },
+            { id: 32, nameMs: "Telur Gred A", nameEn: "Hen's Egg Grade A", nameZh: "A级鸡蛋", unit: "10 each", price: 4.63, emoji: "🥚" },
+            { id: 33, nameMs: "Telur Gred B", nameEn: "Hen's Egg Grade B", nameZh: "B级鸡蛋", unit: "10 each", price: 4.49, emoji: "🥚" },
+            { id: 34, nameMs: "Telur Gred C", nameEn: "Hen's Egg Grade C", nameZh: "C级鸡蛋", unit: "10 each", price: 4.22, emoji: "🥚" },
+            { id: 35, nameMs: "Ikan Bawal Hitam", nameEn: "Black Pomfret", nameZh: "黑鲳鱼", unit: "Kg", price: 27.23, emoji: "🐟" },
+            { id: 36, nameMs: "Ikan Cencaru", nameEn: "Torpedo Scad", nameZh: "硬尾鱼", unit: "Kg", price: 10.85, emoji: "🐟" },
+            { id: 37, nameMs: "Ikan Kembung", nameEn: "Indian Mackerel", nameZh: "甘望鱼", unit: "Kg", price: 16.33, emoji: "🐟" },
+            { id: 38, nameMs: "Ikan Kerisi", nameEn: "Threadfin Bream", nameZh: "金线鱼", unit: "Kg", price: 15.20, emoji: "🐟" },
+            { id: 39, nameMs: "Ikan Merah", nameEn: "Red Snapper", nameZh: "红鱼", unit: "Kg", price: 37.44, emoji: "🐠" },
+            { id: 40, nameMs: "Ikan Selar", nameEn: "Yellowtail Scad", nameZh: "色拉鱼", unit: "Kg", price: 17.44, emoji: "🐟" },
+            { id: 41, nameMs: "Ikan Selar Kuning", nameEn: "Yellow Stripe Scad", nameZh: "黄带色拉鱼", unit: "Kg", price: 12.91, emoji: "🐟" },
+            { id: 42, nameMs: "Ikan Tenggiri, Batang", nameEn: "Narrow-Barred Spanish Mackerel", nameZh: "马鲛鱼(斑点)", unit: "Kg", price: 35.57, emoji: "🐟" },
+            { id: 43, nameMs: "Ikan Tenggiri, Papan", nameEn: "Spanish Mackerel", nameZh: "马鲛鱼", unit: "Kg", price: 31.00, emoji: "🐟" },
+            { id: 44, nameMs: "Ikan Tongkol, Hitam", nameEn: "Longtail Tuna", nameZh: "金枪鱼(黑)", unit: "Kg", price: 13.26, emoji: "🐟" },
+            { id: 45, nameMs: "Ikan Selayang", nameEn: "Sardine", nameZh: "沙丁鱼", unit: "Kg", price: 11.65, emoji: "🐟" },
+            { id: 46, nameMs: "Ikan Siakap", nameEn: "Barramundi", nameZh: "石目鱼", unit: "Kg", price: 18.98, emoji: "🐟" },
+            { id: 47, nameMs: "Udang (8-12 sm)", nameEn: "Prawn (8-12 cm)", nameZh: "虾(8-12cm)", unit: "Kg", price: 32.45, emoji: "🦐" },
+            { id: 48, nameMs: "Sotong (10-12 sm)", nameEn: "Cuttlefish (10-12 cm)", nameZh: "乌贼", unit: "Kg", price: 30.89, emoji: "🦑" },
+            { id: 49, nameMs: "Ketam", nameEn: "Crab", nameZh: "螃蟹", unit: "Kg", price: 32.95, emoji: "🦀" },
+            { id: 50, nameMs: "Kerang", nameEn: "Cockles", nameZh: "鲜蛤", unit: "Kg", price: 15.21, emoji: "🦪" },
+            { id: 51, nameMs: "Ayam", nameEn: "Chicken", nameZh: "生鸡肉", unit: "Kg", price: 10.36, emoji: "🍗" },
+            { id: 52, nameMs: "Daging Lembu", nameEn: "Beef", nameZh: "牛肉", unit: "Kg", price: 37.84, emoji: "🥩" },
+            { id: 53, nameMs: "Periuk Nasi Elektrik", nameEn: "Electric Rice Cooker 1.8L", nameZh: "电饭锅", unit: "Each", price: 148.18, emoji: "🍚" },
+            { id: 54, nameMs: "Peti Sejuk 2-Pintu", nameEn: "Refrigerator 2 Doors", nameZh: "双门冰箱", unit: "Each", price: 1475.55, emoji: "🧊" },
+            { id: 55, nameMs: "Televisyen Warna", nameEn: "TV Colour 40-43 inch", nameZh: "彩色电视机", unit: "Each", price: 1242.04, emoji: "📺" },
+            { id: 56, nameMs: "Penghawa Dingin", nameEn: "Air Conditioner 1.0 HP", nameZh: "冷气机", unit: "Each", price: 1341.52, emoji: "❄️" },
+            { id: 57, nameMs: "Lampin Bayi, Saiz M", nameEn: "Baby Diapers Size M", nameZh: "婴儿尿片(M号)", unit: "1 Pack", price: 35.55, emoji: "👶" },
+            { id: 58, nameMs: "Shampoo 320 ML", nameEn: "Shampoo 320 ML", nameZh: "洗发水", unit: "1 Bottle", price: 11.46, emoji: "🧴" },
+            { id: 59, nameMs: "Susu Segar UHT", nameEn: "Fresh Milk UHT 1 L", nameZh: "UHT鲜牛奶", unit: "1 L", price: 8.22, emoji: "🥛" },
+            { id: 60, nameMs: "Susu Krimer Manis", nameEn: "Sweetened Creamer Milk", nameZh: "炼乳", unit: "500 gm", price: 4.00, emoji: "🥫" },
+            { id: 61, nameMs: "Susu Tepung Bayi", nameEn: "Powdered Milk (Infant)", nameZh: "婴儿奶粉", unit: "650 gm", price: 28.85, emoji: "🍼" },
+            { id: 62, nameMs: "Keju (12)", nameEn: "Cheese (12)", nameZh: "芝士片", unit: "250 g", price: 12.23, emoji: "🧀" },
+            { id: 63, nameMs: "Nasi Lemak", nameEn: "Nasi Lemak", nameZh: "椰浆饭", unit: "1 Plate", price: 3.68, emoji: "🍱" },
+            { id: 64, nameMs: "Nasi Kosong", nameEn: "Plain Rice", nameZh: "白饭", unit: "1 Plate", price: 1.98, emoji: "🍚" },
+            { id: 65, nameMs: "Nasi Campur (Ayam)", nameEn: "Rice with Chicken & Veg", nameZh: "杂菜饭(鸡+菜)", unit: "1 Plate", price: 7.72, emoji: "🍱" },
+            { id: 66, nameMs: "Nasi Campur (Ikan)", nameEn: "Rice with Fish & Veg", nameZh: "杂菜饭(鱼+菜)", unit: "1 Plate", price: 7.99, emoji: "🍱" },
+            { id: 67, nameMs: "Nasi Goreng", nameEn: "Fried Rice", nameZh: "炒饭", unit: "1 Plate", price: 6.64, emoji: "🍛" },
+            { id: 68, nameMs: "Kuey Teow Goreng", nameEn: "Fried Kuey Teow", nameZh: "炒粿条", unit: "1 Plate", price: 6.73, emoji: "🍜" },
+            { id: 69, nameMs: "Mee Hoon Goreng", nameEn: "Fried Mee Hoon", nameZh: "炒米粉", unit: "1 Plate", price: 6.66, emoji: "🍝" },
+            { id: 70, nameMs: "Nasi Biryani", nameEn: "Biryani Rice", nameZh: "印度香饭", unit: "1 Plate", price: 11.05, emoji: "🍛" },
+            { id: 71, nameMs: "Roti Canai", nameEn: "Roti Canai", nameZh: "印度煎饼", unit: "Each", price: 1.54, emoji: "🫓" },
+            { id: 72, nameMs: "Murtabak", nameEn: "Murtabak", nameZh: "印度煎饼(加料)", unit: "Each", price: 7.74, emoji: "🥙" },
+            { id: 73, nameMs: "Kuih Karipap", nameEn: "Kuih Karipap", nameZh: "咖喱角", unit: "Each", price: 0.56, emoji: "🥟" },
+            { id: 74, nameMs: "Kuih Seri Muka", nameEn: "Kuih Seri Muka", nameZh: "双层糯米糕", unit: "Each", price: 0.57, emoji: "🍰" },
+            { id: 75, nameMs: "Air Minuman", nameEn: "Drinking Water 500 ml", nameZh: "饮用水", unit: "500 ml", price: 1.56, emoji: "🥤" },
+            { id: 76, nameMs: "Satay Ayam", nameEn: "Chicken Satay", nameZh: "鸡肉沙爹", unit: "Each", price: 1.09, emoji: "🍢" },
+            { id: 77, nameMs: "Nasi Ayam", nameEn: "Chicken Rice", nameZh: "鸡饭", unit: "1 Plate", price: 7.20, emoji: "🍗" },
+            { id: 78, nameMs: "Teh Tarik", nameEn: "Teh Tarik", nameZh: "拉茶", unit: "Cup", price: 2.14, emoji: "☕" },
+            { id: 79, nameMs: "Kopi-O", nameEn: "Kopi-O", nameZh: "黑咖啡", unit: "Cup", price: 1.78, emoji: "☕" },
+            { id: 80, nameMs: "Teh-O", nameEn: "Teh-O", nameZh: "中国茶", unit: "Cup", price: 1.67, emoji: "🍵" },
+            { id: 81, nameMs: "Milo", nameEn: "Milo", nameZh: "美禄", unit: "Cup", price: 2.73, emoji: "🥤" },
+            { id: 82, nameMs: "ABC", nameEn: "ABC", nameZh: "红豆冰", unit: "Bowl", price: 4.83, emoji: "🍧" },
+            { id: 83, nameMs: "Ubat Batuk", nameEn: "Cough Syrup 60 ml", nameZh: "咳嗽药水", unit: "60 ml", price: 7.86, emoji: "🧪" },
+            { id: 84, nameMs: "Paracetamol", nameEn: "Paracetamol 12/strip", nameZh: "退烧药(12粒装)", unit: "12 / strip", price: 5.21, emoji: "💊" },
+            { id: 85, nameMs: "Cecair Pembasmi", nameEn: "Hand Sanitizer 50 ml", nameZh: "洗手液", unit: "50 ml", price: 6.58, emoji: "🧼" },
+            { id: 86, nameMs: "Ikan dalam Sos Tomato", nameEn: "Fish in tomato sauce", nameZh: "茄汁沙丁鱼罐头", unit: "425 gm", price: 9.61, emoji: "🥫" },
+            { id: 87, nameMs: "Minyak Masak 3 kg", nameEn: "Cooking Oil 3 kg", nameZh: "食用油 3kg", unit: "3 kg Bot", price: 22.35, emoji: "🍾" },
+            { id: 88, nameMs: "Minyak Masak 5 kg", nameEn: "Cooking Oil 5 kg", nameZh: "食用油 5kg", unit: "5 kg Bot", price: 30.05, emoji: "🛢️" },
+            { id: 89, nameMs: "Minyak Masak 1 kg", nameEn: "Cooking Oil 1 kg", nameZh: "食用油 1kg", unit: "1 kg Bot", price: 6.98, emoji: "🍾" },
+            { id: 90, nameMs: "Beras SST 5%", nameEn: "Rice SST 5% 10 Kg", nameZh: "白米", unit: "10 Kg", price: 36.50, emoji: "🌾" },
+            { id: 91, nameMs: "Minuman bermalt", nameEn: "Malt Drinks", nameZh: "麦芽饮料粉", unit: "200 gm", price: 5.22, emoji: "☕" },
+            { id: 92, nameMs: "Minuman Isotonik", nameEn: "Isotonic Drinks 1.5 L", nameZh: "运动饮料", unit: "1.5 L", price: 3.88, emoji: "🥤" },
+            { id: 93, nameMs: "Mi Kering", nameEn: "Dried Mee 500 gm", nameZh: "干面", unit: "500 gm", price: 5.08, emoji: "🍜" },
+            { id: 94, nameMs: "Mi Kering Pek 5", nameEn: "Pack of 5 Dried Mee", nameZh: "快熟面(5包)", unit: "Pack of 5", price: 5.13, emoji: "🍜" },
+            { id: 95, nameMs: "Mi Basah", nameEn: "Wet Mee", nameZh: "黄面", unit: "Kg", price: 3.83, emoji: "🍜" },
+            { id: 96, nameMs: "Kicap Soya Manis", nameEn: "Sweet Soy Sauce", nameZh: "甜酱油", unit: "345 ml", price: 6.34, emoji: "🍾" },
+            { id: 97, nameMs: "Sos Tomato", nameEn: "Tomato Sauce", nameZh: "番茄酱", unit: "475 gm", price: 4.87, emoji: "🥫" },
+            { id: 98, nameMs: "Sos Cili", nameEn: "Chilli Sauce", nameZh: "辣椒酱", unit: "340 gm", price: 4.21, emoji: "🌶️" },
+            { id: 99, nameMs: "Mayonis", nameEn: "Mayonnaise", nameZh: "美乃滋", unit: "230 ml", price: 7.97, emoji: "🫙" },
+            { id: 100, nameMs: "Tepung Gandum", nameEn: "Wheat Flour", nameZh: "面粉", unit: "Kg", price: 3.50, emoji: "🌾" },
+            { id: 101, nameMs: "Minuman Beralkohol", nameEn: "Alcoholic Beverages", nameZh: "啤酒饮料", unit: "320 ml Tin", price: 7.19, emoji: "🍺" },
+            { id: 102, nameMs: "Ubat Nyamuk 10", nameEn: "Mosquito Repellent 10 pc", nameZh: "蚊香(10片)", unit: "10 pc", price: 2.31, emoji: "🌀" },
+            { id: 103, nameMs: "Ubat Nyamuk 30", nameEn: "Mosquito Repellent 30 pc", nameZh: "蚊香(30片)", unit: "30 pc", price: 5.67, emoji: "🌀" },
+            { id: 104, nameMs: "Ubat Nyamuk 360gm", nameEn: "Mosquito Repellent Tin", nameZh: "防蚊喷雾", unit: "360 gm", price: 10.45, emoji: "🧴" },
+            { id: 105, nameMs: "Plastik Sampah", nameEn: "Garbage Plastic Bag", nameZh: "垃圾袋", unit: "10 pc", price: 7.10, emoji: "🗑️" },
+            { id: 106, nameMs: "Pelembut Fabrik", nameEn: "Fabric Softener 2 L", nameZh: "衣物柔软剂", unit: "2 L", price: 14.48, emoji: "🧴" },
+            { id: 107, nameMs: "Pen", nameEn: "Pen", nameZh: "圆珠笔", unit: "Each", price: 1.28, emoji: "🖊️" },
+            { id: 108, nameMs: "Pensil Warna", nameEn: "Pencil Colour 12 pc", nameZh: "彩色笔", unit: "12 pc Box", price: 14.74, emoji: "✏️" },
+            { id: 109, nameMs: "Kertas Fotostat", nameEn: "Photostat Paper", nameZh: "复印纸", unit: "1 Rim", price: 16.89, emoji: "📄" },
+            { id: 110, nameMs: "Buku Latihan", nameEn: "Exercise Book", nameZh: "练习本", unit: "Each", price: 1.43, emoji: "📓" },
+            { id: 111, nameMs: "Gunting Rambut", nameEn: "Men's Hair Cut", nameZh: "男士理发", unit: "Each", price: 14.97, emoji: "✂️" },
+            { id: 112, nameMs: "Cabut Gigi", nameEn: "Dental Extraction", nameZh: "拔牙", unit: "Each", price: 89.42, emoji: "🦷" },
+            { id: 113, nameMs: "Berus Gigi", nameEn: "Toothbrush", nameZh: "牙刷", unit: "Each", price: 3.79, emoji: "🪥" },
+            { id: 114, nameMs: "Ubat Gigi", nameEn: "Toothpaste", nameZh: "牙膏", unit: "175 gm", price: 10.58, emoji: "🪥" },
+            { id: 115, nameMs: "Tisu Tandas", nameEn: "Toilet Paper 10 Rolls", nameZh: "厕纸(10卷)", unit: "10 Rolls", price: 20.53, emoji: "🧻" },
+            { id: 116, nameMs: "Tuala Wanita Pek 10", nameEn: "Sanitary Napkin Pack 10", nameZh: "卫生棉(10片)", unit: "Pack 10", price: 4.17, emoji: "🌸" },
+            { id: 117, nameMs: "Tuala Wanita Pek 8", nameEn: "Sanitary Napkin Pack 8", nameZh: "卫生棉(8片)", unit: "Pack 8", price: 7.07, emoji: "🌸" },
+            { id: 118, nameMs: "Sabun Mandi", nameEn: "Toilet Soap Pack 3", nameZh: "沐浴香皂", unit: "Pack 3", price: 4.96, emoji: "🧼" },
+            { id: 119, nameMs: "Krim Mandian", nameEn: "Shower Cream 220ml", nameZh: "沐浴露", unit: "220 ml", price: 8.58, emoji: "🧴" },
+            { id: 120, nameMs: "Makanan Haiwan", nameEn: "Pet Food 450gm", nameZh: "宠物食品", unit: "450 gm", price: 15.06, emoji: "🐾" }
+        ];
+
+        // 语言字典
+        const uiText = {
+            zh: {
+                title: "🛒 2024 价格竞猜大挑战 (马来西亚)",
+                cartTitle: "🎒 你的购物车",
+                cartEmpty: "购物车是空的，快去添加物品吧！",
+                checkout: "🧾 结算并猜单价",
+                buy: "加入购物车",
+                modalTitle: "🤔 猜猜商品单价",
+                modalDesc: "请输入每件商品的猜测单价，系统会自动为你加总：",
+                liveLabel: "系统计算的猜测总计：",
+                submit: "✅ 确认提交",
+                cancel: "取消",
+                resultTitle: "🧾 电子结算单",
+                restart: "🔄 清空购物车再玩一次",
+                dataBtn: "📊 前往查看数据",
+                videoTitle: "📊 真实价格数据",
+                close: "✕ 关闭",
+                budgetBtnOn: "🎲 随机预算",
+                budgetBtnOff: "🛑 取消预算",
+                budgetLabel: "🎯 预算限制:"
+            },
+            en: {
+                title: "🛒 2024 Price Guessing Challenge (Malaysia)",
+                cartTitle: "🎒 Your Cart",
+                cartEmpty: "Cart is empty, add some items!",
+                checkout: "🧾 Checkout & Guess Unit Prices",
+                buy: "Add to Cart",
+                modalTitle: "🤔 Guess Unit Prices",
+                modalDesc: "Enter guessed unit price for each item, system will auto-sum:",
+                liveLabel: "Auto-calculated Total:",
+                submit: "✅ Confirm Submit",
+                cancel: "Cancel",
+                resultTitle: "🧾 E-Receipt",
+                restart: "🔄 Clear Cart & Play Again",
+                dataBtn: "📊 View Data Story",
+                videoTitle: "📊 Real Price Data",
+                close: "✕ Close",
+                budgetBtnOn: "🎲 Random Budget",
+                budgetBtnOff: "🛑 Cancel Budget",
+                budgetLabel: "🎯 Budget Limit:"
+            }
+        };
+
+        // 渲染商店
+        function renderShop() {
+            const shopDiv = document.getElementById('shop');
+            shopDiv.innerHTML = '';
+            const t = uiText[currentLang];
+
+            gameItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                const displayName = currentLang === 'zh' ? item.nameZh : item.nameEn;
+                const subName = item.nameMs;
+                
+                card.innerHTML = `
+                    <div class="item-emoji">${item.emoji}</div>
+                    <div class="item-name">${displayName}<br><small style="color:#7f8c8d;font-weight:normal;">${subName}</small></div>
+                    <div class="item-unit">${item.unit}</div>
+                    <div class="item-price-hidden">RM ???</div>
+                    <button class="buy-btn" onclick="addToCart(event, ${item.id})">➕ ${t.buy}</button>
+                `;
+                shopDiv.appendChild(card);
+            });
+        }
+
+        // 语言切换功能
+        window.toggleLang = function(event) {
+            if(event) event.stopPropagation();
+            playSFX('click');
+            currentLang = currentLang === 'zh' ? 'en' : 'zh';
+            const t = uiText[currentLang];
+            
+            document.getElementById('ui-title').innerText = t.title;
+            document.getElementById('ui-cart-title').innerText = t.cartTitle;
+            if(Object.keys(cart).length === 0) {
+                document.getElementById('ui-cart-empty').innerText = t.cartEmpty;
+            }
+            document.getElementById('ui-checkout-btn').innerText = t.checkout;
+            document.getElementById('ui-modal-title').innerText = t.modalTitle;
+            document.getElementById('ui-modal-desc').innerText = t.modalDesc;
+            document.getElementById('ui-live-label').innerText = t.liveLabel;
+            document.getElementById('ui-submit-btn').innerText = t.submit;
+            document.getElementById('ui-cancel-btn').innerText = t.cancel;
+            document.getElementById('ui-result-title').innerText = t.resultTitle;
+            document.getElementById('ui-restart-btn').innerText = t.restart;
+            
+            document.getElementById('ui-data-btn').innerText = t.dataBtn;
+            document.getElementById('ui-video-title').innerText = t.videoTitle;
+            document.getElementById('ui-close-video-btn').innerText = t.close;
+            document.getElementById('ui-budget-label').innerText = t.budgetLabel;
+            
+            const budgetBtn = document.getElementById('budget-toggle-btn');
+            budgetBtn.innerText = isBudgetMode ? t.budgetBtnOff : t.budgetBtnOn;
+
+            renderShop();
+            updateCartUI();
+        };
+
+        // 切换预算模式
+        window.toggleBudgetMode = function(event) {
+            if(event) event.stopPropagation();
+            playSFX('click');
+            isBudgetMode = !isBudgetMode;
+            
+            const btn = document.getElementById('budget-toggle-btn');
+            const display = document.getElementById('ui-budget-display');
+            const t = uiText[currentLang];
+            
+            if (isBudgetMode) {
+                btn.classList.add('active');
+                btn.innerText = t.budgetBtnOff;
+                // 随机生成 RM 50 到 RM 300 之间的预算限制
+                currentBudget = Math.floor(Math.random() * 251) + 50; 
+                document.getElementById('budget-amount').innerText = currentBudget.toFixed(2);
+                display.style.display = 'block';
+                // 开启模式时清空购物车重新开始
+                resetGame(false); 
+            } else {
+                btn.classList.remove('active');
+                btn.innerText = t.budgetBtnOn;
+                display.style.display = 'none';
+                currentBudget = 0;
+            }
+        };
+
+        // 添加到购物车
+        window.addToCart = function(event, itemId) {
+            if(event) event.stopPropagation();
+            playSFX('add');
+            const item = gameItems.find(i => i.id === itemId);
+            if (cart[itemId]) {
+                cart[itemId].count += 1;
+            } else {
+                cart[itemId] = { item: item, count: 1 };
+            }
+            updateCartUI();
+        };
+
+        // 更新购物车 UI
+        function updateCartUI() {
+            const cartList = document.getElementById('cart-list');
+            cartList.innerHTML = '';
+            const keys = Object.keys(cart);
+            
+            if(keys.length === 0) {
+                cartList.innerHTML = `<li id="ui-cart-empty">${uiText[currentLang].cartEmpty}</li>`;
+                return;
+            }
+
+            keys.forEach(id => {
+                const data = cart[id];
+                const displayName = currentLang === 'zh' ? data.item.nameZh : data.item.nameEn;
+                const li = document.createElement('li');
+                li.className = 'cart-item';
+                li.innerHTML = `<span>${displayName}</span> <span>x${data.count}</span>`;
+                cartList.appendChild(li);
+            });
+        }
+
+        // 打开猜单价弹窗
+        window.openGuessModal = function() {
+            playSFX('click');
+            const keys = Object.keys(cart);
+            if(keys.length === 0) {
+                alert(currentLang === 'zh' ? "购物车是空的！" : "Cart is empty!");
+                return;
+            }
+            
+            const listDiv = document.getElementById('guess-items-list');
+            listDiv.innerHTML = '';
+            
+            keys.forEach(id => {
+                const data = cart[id];
+                const name = currentLang === 'zh' ? data.item.nameZh : data.item.nameEn;
+                const itemRow = document.createElement('div');
+                itemRow.style.cssText = 'display:flex; justify-style:space-between; align-items:center; margin-bottom:10px; padding-bottom:5px; border-bottom:1px dashed #ccc;';
+                itemRow.innerHTML = `
+                    <div style="flex:1; text-align:left; font-size:0.95em;">
+                        ${data.item.emoji} <b>${name}</b> <span style="color:#7f8c8d;">x${data.count}</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:5px;">
+                        <span style="font-size:0.85em; color:#555;">RM</span>
+                        <input type="number" class="guess-price-input" data-id="${id}" data-count="${data.count}" placeholder="单价" step="0.01" min="0" style="width:75px; padding:6px; font-size:0.95em; border:1px solid #ccc; border-radius:4px; text-align:right;" oninput="updateCalculatedTotal()">
+                    </div>
+                `;
+                listDiv.appendChild(itemRow);
+            });
+
+            updateCalculatedTotal();
+            document.getElementById('guess-modal').style.display = 'flex';
+        };
+
+        // 实时更新猜测总金额（自动加总）
+        window.updateCalculatedTotal = function() {
+            const inputs = document.querySelectorAll('.guess-price-input');
+            let total = 0;
+            inputs.forEach(input => {
+                const val = parseFloat(input.value);
+                const count = parseInt(input.getAttribute('data-count')) || 1;
+                if(!isNaN(val) && val > 0) {
+                    total += val * count;
+                }
+            });
+            document.getElementById('calculated-total-display').innerText = total.toFixed(2);
+        };
+
+        window.closeModal = function(modalId) {
+            playSFX('click');
+            document.getElementById(modalId).style.display = 'none';
+        };
+
+        // 打开查看数据的弹窗
+        window.showDataVideo = function() {
+            playSFX('click');
+            document.getElementById('data-video-modal').style.display = 'flex';
+        };
+
+        // 提交猜测并生成对比发票
+        window.submitGuess = function() {
+            const inputs = document.querySelectorAll('.guess-price-input');
+            let allValid = true;
+            let totalGuessedSum = 0;
+            let guessedPrices = {};
+
+            inputs.forEach(input => {
+                const val = parseFloat(input.value);
+                const id = input.getAttribute('data-id');
+                const count = parseInt(input.getAttribute('data-count')) || 1;
+                if(isNaN(val) || val < 0) {
+                    allValid = false;
+                } else {
+                    guessedPrices[id] = val;
+                    totalGuessedSum += val * count;
+                }
+            });
+
+            if(!allValid) {
+                alert(currentLang === 'zh' ? "请为所有商品输入有效的猜测单价！" : "Please enter valid guessed unit prices for all items!");
+                return;
+            }
+
+            closeModal('guess-modal');
+
+            let actualTotal = 0;
+            let receiptHTML = '';
+
+            Object.keys(cart).forEach(id => {
+                const data = cart[id];
+                const actualUnit = data.item.price;
+                const actualSubtotal = actualUnit * data.count;
+                const guessedUnit = guessedPrices[id];
+                const guessedSubtotal = guessedUnit * data.count;
+                
+                actualTotal += actualSubtotal;
+                const name = currentLang === 'zh' ? data.item.nameZh : data.item.nameEn;
+
+                receiptHTML += `
+                    <div style="margin-bottom:8px; border-bottom:1px solid #eee; padding-bottom:4px;">
+                        <div class="receipt-line"><b>${data.item.emoji} ${name} x${data.count}</b></div>
+                        <div class="receipt-line" style="color:#7f8c8d; font-size:0.85em;">
+                            <span>猜单价: RM ${guessedUnit.toFixed(2)}</span>
+                            <span>实单价: RM ${actualUnit.toFixed(2)}</span>
+                        </div>
+                        <div class="receipt-line" style="font-size:0.9em;">
+                            <span>猜小计: RM ${guessedSubtotal.toFixed(2)}</span>
+                            <span>实小计: RM ${actualSubtotal.toFixed(2)}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const diff = Math.abs(totalGuessedSum - actualTotal);
+            let feedbackStr = '';
+            
+            // 判定预算超支情况
+            let isOverBudget = false;
+            if (isBudgetMode && actualTotal > currentBudget) {
+                isOverBudget = true;
+            }
+
+            // 音效判定
+            if (isOverBudget) {
+                playSFX('fail');
+            } else if (diff <= 5) {
+                playSFX('win');
+            } else {
+                playSFX('fail');
+            }
+
+            // 生成反馈文本
+            if(currentLang === 'zh') {
+                if (isBudgetMode) {
+                    feedbackStr = `<div style="background:#e74c3c; color:white; padding:5px; border-radius:5px; margin-bottom:10px;">限制预算: RM ${currentBudget.toFixed(2)}</div>`;
+                }
+                feedbackStr += `你的猜测计算总计: RM ${totalGuessedSum.toFixed(2)}<br>真实总金额: RM ${actualTotal.toFixed(2)}<br><br>`;
+                
+                if (isOverBudget) {
+                    feedbackStr += `<span style="color:var(--danger)">💥 挑战失败！真实总金额超出了系统给定的预算限制！</span>`;
+                } else {
+                    if (isBudgetMode) feedbackStr += `<span style="color:var(--success)">✅ 恭喜！真实金额控制在了预算内！</span><br>`;
+                    if(diff === 0) feedbackStr += `<span style="color:var(--success)">🎯 神算子！分毫不差！</span>`;
+                    else if(diff <= 5) feedbackStr += `<span style="color:#f39c12">👏 很接近了！只差 RM ${diff.toFixed(2)}</span>`;
+                    else feedbackStr += `<span style="color:var(--danger)">😅 差得有点多，相差 RM ${diff.toFixed(2)}</span>`;
+                }
+            } else {
+                if (isBudgetMode) {
+                    feedbackStr = `<div style="background:#e74c3c; color:white; padding:5px; border-radius:5px; margin-bottom:10px;">Budget Limit: RM ${currentBudget.toFixed(2)}</div>`;
+                }
+                feedbackStr += `Guessed Total: RM ${totalGuessedSum.toFixed(2)}<br>Actual Total: RM ${actualTotal.toFixed(2)}<br><br>`;
+                
+                if (isOverBudget) {
+                    feedbackStr += `<span style="color:var(--danger)">💥 Challenge Failed! Actual total exceeded the budget limit!</span>`;
+                } else {
+                    if (isBudgetMode) feedbackStr += `<span style="color:var(--success)">✅ Congrats! You stayed within budget!</span><br>`;
+                    if(diff === 0) feedbackStr += `<span style="color:var(--success)">🎯 Perfect Guess!</span>`;
+                    else if(diff <= 5) feedbackStr += `<span style="color:#f39c12">👏 Very close! Off by RM ${diff.toFixed(2)}</span>`;
+                    else feedbackStr += `<span style="color:var(--danger)">😅 Way off! Difference: RM ${diff.toFixed(2)}</span>`;
+                }
+            }
+
+            receiptHTML += `
+                <div class="receipt-total">
+                    <div class="receipt-line"><span>猜测总计 (Guessed Total):</span> <span>RM ${totalGuessedSum.toFixed(2)}</span></div>
+                    <div class="receipt-line" style="color:${isOverBudget ? 'var(--danger)' : 'var(--success)'};"><span>实际总计 (Actual Total):</span> <span>RM ${actualTotal.toFixed(2)}</span></div>
+                </div>
+            `;
+
+            document.getElementById('receipt-content').innerHTML = receiptHTML;
+            document.getElementById('result-feedback').innerHTML = feedbackStr;
+
+            document.getElementById('result-modal').style.display = 'flex';
+        };
+
+        // 重置游戏 (带入参控制是否播放音效)
+        window.resetGame = function(playSound = true) {
+            if (playSound) playSFX('click');
+            cart = {};
+            updateCartUI();
+            closeModal('result-modal');
+            
+            // 如果是在预算模式下重置，则重新随机生成一个新预算
+            if (isBudgetMode) {
+                currentBudget = Math.floor(Math.random() * 251) + 50; 
+                document.getElementById('budget-amount').innerText = currentBudget.toFixed(2);
+            }
+        };
+
+        // 页面加载完成后初始化
+        window.onload = function() {
+            renderShop();
+        };
+    </script>
+</body>
+</html>
